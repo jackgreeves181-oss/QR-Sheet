@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QRSheet: bulk QR code generator from a list or CSV, printable PDF and Avery labels</title>
-<meta name="description" content="Paste a list or upload a CSV and get a print-ready PDF of labelled QR codes: table menus, Wi-Fi codes, SKU and inventory labels, event badges. Avery L7160 and 5160 label sheets. Runs in your browser; your data never leaves your device.">
+<meta name="description" content="Paste a list or upload a CSV and get a print-ready PDF of labelled QR codes: table menus, Wi-Fi codes, SKU and inventory labels, event badges. Avery L7160, L7163, L7651, 5160 and 5163 label sheets. Runs in your browser; your data never leaves your device.">
 <link rel="canonical" href="https://jackgreeves181-oss.github.io/QR-Sheet/">
 <meta property="og:title" content="QRSheet: bulk QR codes to a printable PDF">
 <meta property="og:description" content="Paste a list or CSV, print a sheet of labelled QR codes. Free for up to 30 codes.">
@@ -45,7 +45,7 @@ button.secondary{background:transparent;color:var(--accent);border:1px solid var
 <div class="card">
   <p><b>2. Layout.</b></p>
   <div class="row">
-    <label>Layout<select id="layout"><option value="grid">Grid (any paper)</option><option value="l7160">Avery L7160, A4, 21 labels (Pro)</option><option value="5160">Avery 5160, US Letter, 30 labels (Pro)</option></select></label>
+    <label>Layout<select id="layout"><option value="grid">Grid (any paper)</option><option value="l7160">Avery L7160, A4, 21 labels (Pro)</option><option value="l7163">Avery L7163, A4, 14 labels (Pro)</option><option value="l7651">Avery L7651, A4, 65 mini labels (Pro)</option><option value="5160">Avery 5160, US Letter, 30 labels (Pro)</option><option value="5163">Avery 5163, US Letter, 10 labels (Pro)</option></select></label>
     <label>Paper<select id="paper"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
     <label>Codes per row<select id="cols"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
     <label>Error correction<select id="ec"><option value="L">Low</option><option value="M" selected>Medium</option><option value="Q">Quartile</option><option value="H">High</option></select></label>
@@ -61,7 +61,7 @@ button.secondary{background:transparent;color:var(--accent);border:1px solid var
 
 <div class="card pro" id="pro">
   <p><b>Free:</b> up to 30 codes per PDF, grid layout, with a small "Made with QRSheet" footer.</p>
-  <p><b>QRSheet Pro (&pound;9 one-time, no subscription):</b> unlimited codes per PDF, no footer, and Avery-compatible label sheets (L7160 for A4, 5160 for US Letter).</p>
+  <p><b>QRSheet Pro (&pound;9 one-time, no subscription):</b> unlimited codes per PDF, no footer, and Avery-compatible label sheets (A4: L7160, L7163, L7651; US Letter: 5160, 5163).</p>
   <p><a id="buy" href="https://buy.stripe.com/8x25kEg7O7w1aIMd7J7wA00"><button type="button">Buy Pro for &pound;9</button></a> <small>Secure checkout by Stripe. After paying you come straight back here with Pro switched on.</small></p>
   <p id="prostate"><small></small></p>
   <details><summary><small>Bought Pro already? New device or cleared browser?</small></summary>
@@ -82,7 +82,7 @@ button.secondary{background:transparent;color:var(--accent);border:1px solid var
 <p><b>Is my data uploaded?</b> No. Codes and PDFs are made in your browser. Nothing you paste is sent anywhere.</p>
 <p><b>Do the QR codes expire?</b> No. They are static codes that hold your text or link directly, so they keep working and don't depend on this site.</p>
 <p><b>What CSV format?</b> Two columns: <code>value,label</code>. The value goes in the code and the label is printed with it. A single column works too. Quote a value that contains commas.</p>
-<p><b>Which label sheets?</b> Pro adds Avery L7160 (A4, 21 per sheet, 63.5 &times; 38.1 mm) and Avery 5160 (US Letter, 30 per sheet, 2.625 &times; 1 in), and compatible sheets with the same sizes. Print at 100% / "actual size".</p>
+<p><b>Which label sheets?</b> Pro adds Avery L7160 (A4, 21 per sheet, 63.5 &times; 38.1 mm), L7163 (A4, 14, 99.1 &times; 38.1 mm), L7651 (A4, 65, 38.1 &times; 21.2 mm), 5160 (US Letter, 30, 2.625 &times; 1 in) and 5163 (US Letter, 10, 4 &times; 2 in), and compatible sheets with the same sizes. Print at 100% / "actual size".</p>
 <p><b>Refunds?</b> If Pro doesn't work for you, email within 14 days for a full refund.</p>
 </section>
 <p><small>Guides: <a href="table-qr-codes/">Restaurant table QR codes</a> &middot; <a href="wifi-qr-code/">Printable Wi-Fi QR code</a> &middot; <a href="avery-qr-labels/">QR codes on Avery L7160 / 5160 labels</a> &middot; <a href="bulk-qr-code-generator/">Bulk QR codes from a CSV</a></small></p>
@@ -149,7 +149,10 @@ $('go').onclick = () => {
 // Avery label specs in mm: cols, rows, label w/h, left & top margin, horizontal & vertical pitch.
 const LABELS = {
   l7160: { format: 'a4', cols: 3, rows: 7, w: 63.5, h: 38.1, left: 7.25, top: 15.15, hp: 66.04, vp: 38.1 },
-  '5160': { format: 'letter', cols: 3, rows: 10, w: 66.675, h: 25.4, left: 4.7625, top: 12.7, hp: 69.85, vp: 25.4 }
+  l7163: { format: 'a4', cols: 2, rows: 7, w: 99.1, h: 38.1, left: 4.65, top: 15.15, hp: 101.6, vp: 38.1 },
+  l7651: { format: 'a4', cols: 5, rows: 13, w: 38.1, h: 21.2, left: 4.67, top: 10.7, hp: 40.64, vp: 21.2, font: 6 },
+  '5160': { format: 'letter', cols: 3, rows: 10, w: 66.675, h: 25.4, left: 4.7625, top: 12.7, hp: 69.85, vp: 25.4 },
+  '5163': { format: 'letter', cols: 2, rows: 5, w: 101.6, h: 50.8, left: 3.97, top: 12.7, hp: 106.36, vp: 50.8, font: 11 }
 };
 $('pdf').onclick = () => {
   const layout = $('layout').value;
@@ -164,9 +167,10 @@ $('pdf').onclick = () => {
       const k = i % per, x = L.left + (k % L.cols) * L.hp, y = L.top + Math.floor(k / L.cols) * L.vp;
       const s = L.h - 4;
       doc.addImage(qrDataUrl(r.value, ec), 'GIF', x + 2, y + 2, s, s);
-      doc.setFontSize(9);
-      const tw = L.w - s - 6, lines = doc.splitTextToSize(r.label, tw).slice(0, Math.max(1, Math.floor((L.h - 4) / 4)));
-      doc.text(lines, x + s + 4, y + L.h / 2 - (lines.length - 1) * 2 + 1);
+      const fs = L.font || 9, lh = fs * 0.45;
+      doc.setFontSize(fs);
+      const tw = L.w - s - 6, lines = doc.splitTextToSize(r.label, tw).slice(0, Math.max(1, Math.floor((L.h - 4) / lh)));
+      doc.text(lines, x + s + 4, y + L.h / 2 - (lines.length - 1) * lh / 2 + lh / 4);
     });
     doc.save('qrsheet-labels.pdf');
     return;
