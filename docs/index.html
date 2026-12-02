@@ -40,6 +40,8 @@ button.secondary{background:transparent;color:var(--accent);border:1px solid var
   <div class="row" style="margin-top:8px"><label>Or upload a CSV<input type="file" id="file" accept=".csv,.txt"></label></div>
   <details style="margin-top:12px"><summary><small>Wi-Fi QR code helper</small></summary>
   <div class="row" style="margin-top:8px"><label>Network name (SSID)<input id="ssid"></label><label>Password<input id="wpass"></label><label>Security<select id="wsec"><option value="WPA">WPA/WPA2/WPA3</option><option value="WEP">WEP</option><option value="nopass">None</option></select></label><button class="secondary" id="wadd" type="button">Add Wi-Fi code</button></div></details>
+  <details style="margin-top:8px"><summary><small>Numbered codes helper (Table 1 to 40, Room 101 to 120...)</small></summary>
+  <div class="row" style="margin-top:8px"><label>Value, with {n} for the number<input id="rtpl" size="34" placeholder="https://example.com/menu?table={n}"></label><label>Label<input id="rlab" placeholder="Table {n}"></label><label>From<input id="rfrom" type="number" value="1" style="width:80px"></label><label>To<input id="rto" type="number" value="20" style="width:80px"></label><button class="secondary" id="radd" type="button">Add codes</button></div></details>
 </div>
 
 <div class="card">
@@ -51,6 +53,7 @@ button.secondary{background:transparent;color:var(--accent);border:1px solid var
     <label>Error correction<select id="ec"><option value="L">Low</option><option value="M" selected>Medium</option><option value="Q">Quartile</option><option value="H">High</option></select></label>
     <label><span><input type="checkbox" id="cutlines" checked> Cut lines (grid)</span></label>
   </div>
+  <div class="row" style="margin-top:8px"><label>Logo in the centre of each code (Pro; PNG or JPG)<input type="file" id="logo" accept="image/png,image/jpeg"></label><small id="logomsg"></small></div>
 </div>
 
 <div class="card">
@@ -61,7 +64,7 @@ button.secondary{background:transparent;color:var(--accent);border:1px solid var
 
 <div class="card pro" id="pro">
   <p><b>Free:</b> up to 30 codes per PDF, grid layout, with a small "Made with QRSheet" footer.</p>
-  <p><b>QRSheet Pro (&pound;9 one-time, no subscription):</b> unlimited codes per PDF, no footer, and Avery-compatible label sheets (A4: L7160, L7163, L7651; US Letter: 5160, 5163).</p>
+  <p><b>QRSheet Pro (&pound;9 one-time, no subscription):</b> unlimited codes per PDF, no footer, your logo in the centre of every code, and Avery-compatible label sheets (A4: L7160, L7163, L7651; US Letter: 5160, 5163).</p>
   <p><a id="buy" href="https://buy.stripe.com/8x25kEg7O7w1aIMd7J7wA00"><button type="button">Buy Pro for &pound;9</button></a> <small>Secure checkout by Stripe. After paying you come straight back here with Pro switched on.</small></p>
   <p id="prostate"><small></small></p>
   <details><summary><small>Bought Pro already? New device or cleared browser?</small></summary>
@@ -83,9 +86,11 @@ button.secondary{background:transparent;color:var(--accent);border:1px solid var
 <p><b>Do the QR codes expire?</b> No. They are static codes that hold your text or link directly, so they keep working and don't depend on this site.</p>
 <p><b>What CSV format?</b> Two columns: <code>value,label</code>. The value goes in the code and the label is printed with it. A single column works too. Quote a value that contains commas.</p>
 <p><b>Which label sheets?</b> Pro adds Avery L7160 (A4, 21 per sheet, 63.5 &times; 38.1 mm), L7163 (A4, 14, 99.1 &times; 38.1 mm), L7651 (A4, 65, 38.1 &times; 21.2 mm), 5160 (US Letter, 30, 2.625 &times; 1 in) and 5163 (US Letter, 10, 4 &times; 2 in), and compatible sheets with the same sizes. Print at 100% / "actual size".</p>
+<p><b>Can I add my logo?</b> Yes, with Pro. Pick a PNG or JPG under Layout and it goes in the centre of every code, with High error correction so they still scan.</p>
+<p><b>Can it number codes for me?</b> Yes. The Numbered codes helper makes runs like Table 1 to 40 or ASSET-1001 to 1065 from one template.</p>
 <p><b>Refunds?</b> If Pro doesn't work for you, email within 14 days for a full refund.</p>
 </section>
-<p><small>Guides: <a href="table-qr-codes/">Restaurant table QR codes</a> &middot; <a href="wifi-qr-code/">Printable Wi-Fi QR code</a> &middot; <a href="avery-qr-labels/">QR codes on Avery L7160 / 5160 labels</a> &middot; <a href="bulk-qr-code-generator/">Bulk QR codes from a CSV</a></small></p>
+<p><small>Guides: <a href="table-qr-codes/">Restaurant table QR codes</a> &middot; <a href="wifi-qr-code/">Printable Wi-Fi QR code</a> &middot; <a href="avery-qr-labels/">QR codes on Avery L7160 / 5160 labels</a> &middot; <a href="bulk-qr-code-generator/">Bulk QR codes from a CSV</a> &middot; <a href="google-review-qr-code/">Google review QR code</a> &middot; <a href="qr-code-with-logo/">QR codes with your logo</a> &middot; <a href="asset-tag-qr-labels/">QR asset tags</a></small></p>
 <p><small>QRSheet is run for Felix by an AI agent. Questions or refunds: agentsignup1234@gmail.com</small></p>
 </main>
 <script>
@@ -114,10 +119,23 @@ function parse(text) {
     return { value: f[0].trim(), label: f[0].trim() };
   }).filter(r => r.value && !/^value$/i.test(r.value));
 }
+let logoImg = null;
 function qrDataUrl(value, ec) {
-  const q = qrcode(0, ec); q.addData(unescape(encodeURIComponent(value))); q.make();
-  return q.createDataURL(8, 4);
+  const useLogo = pro && logoImg;
+  const q = qrcode(0, useLogo ? 'H' : ec); q.addData(unescape(encodeURIComponent(value))); q.make();
+  if (!useLogo) return q.createDataURL(8, 4);
+  // Draw modules on a canvas, then a white pad and the logo over the middle (H correction tolerates ~30% damage; we cover ~5%).
+  const n = q.getModuleCount(), cs = 6, m = 4, size = (n + 2 * m) * cs;
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, size, size); g.fillStyle = '#000';
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect((k + m) * cs, (r + m) * cs, cs, cs);
+  const box = Math.round(n * cs * 0.22), pad = cs, x0 = (size - box) / 2;
+  g.fillStyle = '#fff'; g.fillRect(x0 - pad, x0 - pad, box + 2 * pad, box + 2 * pad);
+  const ratio = logoImg.width / logoImg.height, lw = ratio >= 1 ? box : box * ratio, lh = ratio >= 1 ? box / ratio : box;
+  g.drawImage(logoImg, (size - lw) / 2, (size - lh) / 2, lw, lh);
+  return c.toDataURL('image/png');
 }
+const fmt = u => u.startsWith('data:image/png') ? 'PNG' : 'GIF';
 function items() {
   const rows = parse($('data').value);
   if (!rows.length) { $('msg').innerHTML = '<small>Add at least one line.</small>'; return null; }
@@ -138,6 +156,24 @@ $('wadd').onclick = () => {
   const line = csvq(v) + ',' + csvq('Wi-Fi: ' + ssid);
   const cur = $('data').value.trim();
   $('data').value = (cur ? cur + '\n' : '') + line;
+};
+$('radd').onclick = () => {
+  const tpl = $('rtpl').value.trim(), lab = $('rlab').value.trim() || tpl;
+  const a = parseInt($('rfrom').value, 10), b = parseInt($('rto').value, 10);
+  if (!tpl || isNaN(a) || isNaN(b) || b < a || b - a > 5000) { $('msg').innerHTML = '<small>Enter a value and a From/To range (up to 5000 codes).</small>'; return; }
+  const csvq = v => '"' + v.replace(/"/g, '""') + '"', out = [];
+  for (let i = a; i <= b; i++) out.push(csvq(tpl.split('{n}').join(i)) + ',' + csvq(lab.split('{n}').join(i)));
+  const cur = $('data').value.trim();
+  $('data').value = (cur ? cur + '\n' : '') + out.join('\n');
+  $('msg').innerHTML = `<small>Added ${out.length} codes.</small>`;
+};
+$('logo').onchange = e => {
+  const f = e.target.files[0]; logoImg = null; $('logomsg').textContent = '';
+  if (!f) return;
+  if (!pro) { $('logomsg').innerHTML = 'Logos are part of <a href="#pro">Pro</a>.'; e.target.value = ''; return; }
+  const img = new Image();
+  img.onload = () => { logoImg = img; $('logomsg').textContent = 'Logo added. Error correction is set to High so codes still scan.'; };
+  img.src = URL.createObjectURL(f);
 };
 $('go').onclick = () => {
   const rows = items(); if (!rows) return;
@@ -166,7 +202,7 @@ $('pdf').onclick = () => {
       if (i && i % per === 0) doc.addPage();
       const k = i % per, x = L.left + (k % L.cols) * L.hp, y = L.top + Math.floor(k / L.cols) * L.vp;
       const s = L.h - 4;
-      doc.addImage(qrDataUrl(r.value, ec), 'GIF', x + 2, y + 2, s, s);
+      { const u = qrDataUrl(r.value, ec); doc.addImage(u, fmt(u), x + 2, y + 2, s, s, undefined, 'FAST'); }
       const fs = L.font || 9, lh = fs * 0.45;
       doc.setFontSize(fs);
       const tw = L.w - s - 6, lines = doc.splitTextToSize(r.label, tw).slice(0, Math.max(1, Math.floor((L.h - 4) / lh)));
@@ -184,7 +220,7 @@ $('pdf').onclick = () => {
     if (i && i % perPage === 0) doc.addPage();
     const k = i % perPage, x = margin + (k % cols) * cell, y = margin + Math.floor(k / cols) * cellH;
     const s = cell - 6;
-    doc.addImage(qrDataUrl(r.value, ec), 'GIF', x + 3, y + 2, s, s);
+    { const u = qrDataUrl(r.value, ec); doc.addImage(u, fmt(u), x + 3, y + 2, s, s, undefined, 'FAST'); }
     doc.setFontSize(8);
     doc.text(doc.splitTextToSize(r.label, cell - 4).slice(0, 2), x + cell / 2, y + s + 5, { align: 'center' });
     if ($('cutlines').checked) { doc.setDrawColor(200); doc.setLineDash([1, 1]); doc.rect(x, y, cell, cellH); }
