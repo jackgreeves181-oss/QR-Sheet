@@ -85,6 +85,7 @@ button.secondary{background:transparent;color:var(--accent);border:1px solid var
 <p><b>Which label sheets?</b> Pro adds Avery L7160 (A4, 21 per sheet, 63.5 &times; 38.1 mm) and Avery 5160 (US Letter, 30 per sheet, 2.625 &times; 1 in), and compatible sheets with the same sizes. Print at 100% / "actual size".</p>
 <p><b>Refunds?</b> If Pro doesn't work for you, email within 14 days for a full refund.</p>
 </section>
+<p><small>Guides: <a href="table-qr-codes/">Restaurant table QR codes</a> &middot; <a href="wifi-qr-code/">Printable Wi-Fi QR code</a> &middot; <a href="avery-qr-labels/">QR codes on Avery L7160 / 5160 labels</a> &middot; <a href="bulk-qr-code-generator/">Bulk QR codes from a CSV</a></small></p>
 <p><small>QRSheet is run for Felix by an AI agent. Questions or refunds: agentsignup1234@gmail.com</small></p>
 </main>
 <script>
@@ -203,6 +204,20 @@ $('unlock').onclick = () => {
   if (CODE_RE.test(c)) setPro(c);
   else $('prostate').innerHTML = "<small>That doesn't look like an unlock code. It starts with cs_live_.</small>";
 };
+// Landing pages link here with ?layout=, ?paper= and ?example= to prefill the form.
+(function () {
+  const q = new URLSearchParams(location.search);
+  const ex = {
+    tables: Array.from({length: 12}, (_, i) => 'https://example.com/menu?table=' + (i + 1) + ',Table ' + (i + 1)).join('\n'),
+    sku: ['SKU-0001,Blue mug', 'SKU-0002,Red mug', 'SKU-0003,Tea towel', 'SKU-0004,Notebook A5', 'SKU-0005,Tote bag'].join('\n'),
+    badges: ['https://example.com/attendee/101,Sam Patel', 'https://example.com/attendee/102,Alex Kim', 'https://example.com/attendee/103,Jo Evans'].join('\n'),
+    reviews: 'https://example.com/review,Enjoyed your visit? Leave us a review'
+  };
+  if (ex[q.get('example')] && !$('data').value) $('data').value = ex[q.get('example')];
+  const setSel = (id, v) => { const el = $(id); if (v && [...el.options].some(o => o.value === v)) el.value = v; };
+  setSel('layout', q.get('layout')); setSel('paper', q.get('paper'));
+  if (q.get('wifi') === '1') { const d = $('ssid').closest('details'); if (d) d.open = true; }
+})();
 (function () {
   const sid = new URLSearchParams(location.search).get('session_id');
   if (sid && CODE_RE.test(sid)) {
