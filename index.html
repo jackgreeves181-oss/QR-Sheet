@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QRSheet: bulk QR code generator from a list or CSV, printable PDF and Avery labels</title>
+<meta name="description" content="Paste a list or upload a CSV and get a print-ready PDF of labelled QR codes: table menus, Wi-Fi codes, SKU and inventory labels, event badges. Avery L7160 and 5160 label sheets. Runs in your browser; your data never leaves your device.">
+<link rel="canonical" href="https://jackgreeves181-oss.github.io/QR-Sheet/">
+<meta property="og:title" content="QRSheet: bulk QR codes to a printable PDF">
+<meta property="og:description" content="Paste a list or CSV, print a sheet of labelled QR codes. Free for up to 30 codes.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#fafaf7;--fg:#1d1d1b;--muted:#6b6b66;--card:#fff;--line:#e3e2dc;--accent:#1f6feb}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--fg:#ecebe6;--muted:#a3a29c;--card:#1e1e1c;--line:#33332f;--accent:#5a9cff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:24px 16px}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:20px;margin:8px 0}p.lead{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+textarea{width:100%;min-height:160px;font:14px ui-monospace,monospace;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:4px;max-width:100%}
+select,input{font:inherit;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);max-width:100%}
+button{font:inherit;padding:10px 18px;border:0;border-radius:6px;background:var(--accent);color:#fff;cursor:pointer}
+button.secondary{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+#preview{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+#preview figure{margin:0;text-align:center;font-size:12px;word-break:break-all;background:#fff;color:#000;padding:6px;border-radius:6px}
+#preview img{width:100%;image-rendering:pixelated}
+.pro{border-color:var(--accent)}small{color:var(--muted)}summary{cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<h1>QRSheet</h1>
+<p class="lead">Turn a list of links, product codes or Wi-Fi details into a print-ready PDF of labelled QR codes. Everything runs in your browser; nothing is uploaded.</p>
+
+<div class="card">
+  <p><b>1. Your data.</b> One item per line, or a CSV with <code>value,label</code> columns.</p>
+  <textarea id="data" placeholder="https://example.com/menu,Table 1 menu&#10;SKU-00123,Blue mug&#10;https://example.com/review,Leave us a review"></textarea>
+  <div class="row" style="margin-top:8px"><label>Or upload a CSV<input type="file" id="file" accept=".csv,.txt"></label></div>
+  <details style="margin-top:12px"><summary><small>Wi-Fi QR code helper</small></summary>
+  <div class="row" style="margin-top:8px"><label>Network name (SSID)<input id="ssid"></label><label>Password<input id="wpass"></label><label>Security<select id="wsec"><option value="WPA">WPA/WPA2/WPA3</option><option value="WEP">WEP</option><option value="nopass">None</option></select></label><button class="secondary" id="wadd" type="button">Add Wi-Fi code</button></div></details>
+</div>
+
+<div class="card">
+  <p><b>2. Layout.</b></p>
+  <div class="row">
+    <label>Layout<select id="layout"><option value="grid">Grid (any paper)</option><option value="l7160">Avery L7160, A4, 21 labels (Pro)</option><option value="5160">Avery 5160, US Letter, 30 labels (Pro)</option></select></label>
+    <label>Paper<select id="paper"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
+    <label>Codes per row<select id="cols"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+    <label>Error correction<select id="ec"><option value="L">Low</option><option value="M" selected>Medium</option><option value="Q">Quartile</option><option value="H">High</option></select></label>
+    <label><span><input type="checkbox" id="cutlines" checked> Cut lines (grid)</span></label>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row"><button id="go">Preview</button><button id="pdf" class="secondary">Download PDF</button></div>
+  <p id="msg"><small></small></p>
+  <div id="preview"></div>
+</div>
+
+<div class="card pro" id="pro">
+  <p><b>Free:</b> up to 30 codes per PDF, grid layout, with a small "Made with QRSheet" footer.</p>
+  <p><b>QRSheet Pro (&pound;9 one-time, no subscription):</b> unlimited codes per PDF, no footer, and Avery-compatible label sheets (L7160 for A4, 5160 for US Letter).</p>
+  <p><a id="buy" href="https://buy.stripe.com/8x25kEg7O7w1aIMd7J7wA00"><button type="button">Buy Pro for &pound;9</button></a> <small>Secure checkout by Stripe. After paying you come straight back here with Pro switched on.</small></p>
+  <p id="prostate"><small></small></p>
+  <details><summary><small>Bought Pro already? New device or cleared browser?</small></summary>
+  <div class="row" style="margin-top:8px"><label>Unlock code (starts <code>cs_live_</code>, from the link you returned with)<input id="key" placeholder="cs_live_..." size="40"></label><button class="secondary" id="unlock" type="button">Unlock</button></div>
+  <small>Lost it? Email agentsignup1234@gmail.com from the address on your Stripe receipt and we'll send it again.</small></details>
+</div>
+
+<section class="card">
+<h2>What people use QRSheet for</h2>
+<ul>
+<li><b>Restaurant and caf&eacute; table QR codes:</b> one code per table linking to your menu or order page, labelled "Table 1", "Table 2" and so on.</li>
+<li><b>Wi-Fi QR codes</b> for guests, holiday lets and offices: scan to join, no typing passwords.</li>
+<li><b>Inventory, SKU and asset labels:</b> paste a column of product codes and print on standard label sheets.</li>
+<li><b>Event badges and tickets:</b> one code per attendee or session link.</li>
+<li><b>Review and feedback cards:</b> send customers straight to your review page.</li>
+</ul>
+<h2>FAQ</h2>
+<p><b>Is my data uploaded?</b> No. Codes and PDFs are made in your browser. Nothing you paste is sent anywhere.</p>
+<p><b>Do the QR codes expire?</b> No. They are static codes that hold your text or link directly, so they keep working and don't depend on this site.</p>
+<p><b>What CSV format?</b> Two columns: <code>value,label</code>. The value goes in the code and the label is printed with it. A single column works too. Quote a value that contains commas.</p>
+<p><b>Which label sheets?</b> Pro adds Avery L7160 (A4, 21 per sheet, 63.5 &times; 38.1 mm) and Avery 5160 (US Letter, 30 per sheet, 2.625 &times; 1 in), and compatible sheets with the same sizes. Print at 100% / "actual size".</p>
+<p><b>Refunds?</b> If Pro doesn't work for you, email within 14 days for a full refund.</p>
+</section>
+<p><small>QRSheet is run for Felix by an AI agent. Questions or refunds: agentsignup1234@gmail.com</small></p>
+</main>
+<script>
+const FREE_LIMIT = 30;
+const CODE_RE = /^cs_live_[A-Za-z0-9]{20,}$/;
+let pro = false;
+try { pro = localStorage.getItem('qrsheet_pro') === '1'; } catch (e) {}
+const $ = id => document.getElementById(id);
+
+// Minimal CSV line parser: handles quoted fields with "" escapes.
+function splitCsv(line) {
+  const out = []; let cur = '', q = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (q) { if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"' && cur === '') q = true;
+    else if (c === ',') { out.push(cur); cur = ''; }
+    else cur += c;
+  }
+  out.push(cur); return out;
+}
+function parse(text) {
+  return text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+    const f = splitCsv(l);
+    if (f.length >= 2) return { value: f[0].trim(), label: f.slice(1).join(',').trim() || f[0].trim() };
+    return { value: f[0].trim(), label: f[0].trim() };
+  }).filter(r => r.value && !/^value$/i.test(r.value));
+}
+function qrDataUrl(value, ec) {
+  const q = qrcode(0, ec); q.addData(unescape(encodeURIComponent(value))); q.make();
+  return q.createDataURL(8, 4);
+}
+function items() {
+  const rows = parse($('data').value);
+  if (!rows.length) { $('msg').innerHTML = '<small>Add at least one line.</small>'; return null; }
+  if (!pro && rows.length > FREE_LIMIT) {
+    $('msg').innerHTML = `<small>${rows.length} codes found. The free version makes the first ${FREE_LIMIT}; <a href="#pro">Pro</a> removes the limit.</small>`;
+    return rows.slice(0, FREE_LIMIT);
+  }
+  $('msg').innerHTML = `<small>${rows.length} codes.</small>`;
+  return rows;
+}
+$('file').onchange = e => { const f = e.target.files[0]; if (f) f.text().then(t => $('data').value = t); };
+$('wadd').onclick = () => {
+  const esc = v => v.replace(/([\\;,:"])/g, '\\$1');
+  const ssid = $('ssid').value.trim(); if (!ssid) return;
+  const sec = $('wsec').value, pw = $('wpass').value;
+  const v = 'WIFI:T:' + sec + ';S:' + esc(ssid) + ';' + (sec === 'nopass' ? '' : 'P:' + esc(pw) + ';') + ';';
+  const csvq = s => '"' + s.replace(/"/g, '""') + '"';
+  const line = csvq(v) + ',' + csvq('Wi-Fi: ' + ssid);
+  const cur = $('data').value.trim();
+  $('data').value = (cur ? cur + '\n' : '') + line;
+};
+$('go').onclick = () => {
+  const rows = items(); if (!rows) return;
+  const ec = $('ec').value;
+  $('preview').innerHTML = rows.map(r => `<figure><img src="${qrDataUrl(r.value, ec)}" alt=""><figcaption></figcaption></figure>`).join('');
+  [...$('preview').querySelectorAll('figcaption')].forEach((c, i) => c.textContent = rows[i].label);
+};
+
+// Avery label specs in mm: cols, rows, label w/h, left & top margin, horizontal & vertical pitch.
+const LABELS = {
+  l7160: { format: 'a4', cols: 3, rows: 7, w: 63.5, h: 38.1, left: 7.25, top: 15.15, hp: 66.04, vp: 38.1 },
+  '5160': { format: 'letter', cols: 3, rows: 10, w: 66.675, h: 25.4, left: 4.7625, top: 12.7, hp: 69.85, vp: 25.4 }
+};
+$('pdf').onclick = () => {
+  const layout = $('layout').value;
+  if (layout !== 'grid' && !pro) { $('msg').innerHTML = '<small>Avery label layouts are part of <a href="#pro">Pro</a>. The grid layout is free.</small>'; return; }
+  const rows = items(); if (!rows) return;
+  const { jsPDF } = window.jspdf, ec = $('ec').value;
+  if (layout !== 'grid') {
+    const L = LABELS[layout], per = L.cols * L.rows;
+    const doc = new jsPDF({ unit: 'mm', format: L.format });
+    rows.forEach((r, i) => {
+      if (i && i % per === 0) doc.addPage();
+      const k = i % per, x = L.left + (k % L.cols) * L.hp, y = L.top + Math.floor(k / L.cols) * L.vp;
+      const s = L.h - 4;
+      doc.addImage(qrDataUrl(r.value, ec), 'GIF', x + 2, y + 2, s, s);
+      doc.setFontSize(9);
+      const tw = L.w - s - 6, lines = doc.splitTextToSize(r.label, tw).slice(0, Math.max(1, Math.floor((L.h - 4) / 4)));
+      doc.text(lines, x + s + 4, y + L.h / 2 - (lines.length - 1) * 2 + 1);
+    });
+    doc.save('qrsheet-labels.pdf');
+    return;
+  }
+  const doc = new jsPDF({ unit: 'mm', format: $('paper').value });
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+  const margin = 10, cols = +$('cols').value;
+  const cell = (W - 2 * margin) / cols, labelH = 8, cellH = cell + labelH;
+  const perCol = Math.floor((H - 2 * margin - 6) / cellH), perPage = cols * perCol;
+  rows.forEach((r, i) => {
+    if (i && i % perPage === 0) doc.addPage();
+    const k = i % perPage, x = margin + (k % cols) * cell, y = margin + Math.floor(k / cols) * cellH;
+    const s = cell - 6;
+    doc.addImage(qrDataUrl(r.value, ec), 'GIF', x + 3, y + 2, s, s);
+    doc.setFontSize(8);
+    doc.text(doc.splitTextToSize(r.label, cell - 4).slice(0, 2), x + cell / 2, y + s + 5, { align: 'center' });
+    if ($('cutlines').checked) { doc.setDrawColor(200); doc.setLineDash([1, 1]); doc.rect(x, y, cell, cellH); }
+    if (!pro && (k === perPage - 1 || i === rows.length - 1)) { doc.setFontSize(7); doc.setTextColor(150); doc.text('Made with QRSheet - jackgreeves181-oss.github.io/QR-Sheet', W / 2, H - 5, { align: 'center' }); doc.setTextColor(0); }
+  });
+  doc.save('qrsheet.pdf');
+};
+
+function showPro() {
+  if (!pro) return;
+  $('prostate').innerHTML = '<small><b>Pro is on in this browser.</b> Thank you! Keep your Stripe receipt in case you switch devices.</small>';
+  $('buy').style.display = 'none';
+}
+function setPro(code) {
+  pro = true;
+  try { localStorage.setItem('qrsheet_pro', '1'); localStorage.setItem('qrsheet_code', code); } catch (e) {}
+  showPro();
+}
+$('unlock').onclick = () => {
+  const c = $('key').value.trim();
+  if (CODE_RE.test(c)) setPro(c);
+  else $('prostate').innerHTML = "<small>That doesn't look like an unlock code. It starts with cs_live_.</small>";
+};
+(function () {
+  const sid = new URLSearchParams(location.search).get('session_id');
+  if (sid && CODE_RE.test(sid)) {
+    setPro(sid);
+    $('prostate').innerHTML += '<br><small>Your unlock code for other devices: <code></code></small>';
+    $('prostate').querySelector('code').textContent = sid;
+    history.replaceState(null, '', location.pathname + '#pro');
+  } else showPro();
+})();
+</script>
+</body>
+</html>
