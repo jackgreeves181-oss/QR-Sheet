@@ -28,13 +28,16 @@ button.secondary{background:transparent;color:var(--accent);border:1px solid var
 #preview img{width:100%;image-rendering:pixelated}
 .pro{border-color:var(--accent)}small{color:var(--muted)}summary{cursor:pointer}
 </style>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>.qs-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;max-width:900px;margin:0 auto;padding:14px 16px;border-bottom:1px solid var(--line)}.qs-brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:19px;color:var(--fg);text-decoration:none;letter-spacing:-.01em}.qs-nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}.qs-nav a{color:var(--muted);text-decoration:none}.qs-nav a:hover{color:var(--accent)}.qs-foot{max-width:900px;margin:24px auto 0;padding:16px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}.qs-foot a{color:var(--muted)}</style>
 </head>
 <body>
+<header class="qs-top"><a class="qs-brand" href=""><img src="favicon.svg" alt="" width="28" height="28"><span>QRSheet</span></a><nav class="qs-nav"><a href="#tool">Make codes</a><a href="#pro">Pricing</a><a href="guides/">Guides</a><a href="about/">About &amp; support</a></nav></header>
 <main>
-<h1>QRSheet</h1>
+<h1>Print every QR code you need, on one sheet</h1>
 <p class="lead">Turn a list of links, product codes or Wi-Fi details into a print-ready PDF of labelled QR codes. Everything runs in your browser; nothing is uploaded.</p>
 
-<div class="card">
+<div class="card" id="tool">
   <p><b>1. Your data.</b> One item per line, or a CSV with <code>value,label</code> columns.</p>
   <textarea id="data" placeholder="https://example.com/menu,Table 1 menu&#10;SKU-00123,Blue mug&#10;https://example.com/review,Leave us a review"></textarea>
   <div class="row" style="margin-top:8px"><label>Or upload a CSV<input type="file" id="file" accept=".csv,.txt"></label></div>
@@ -69,7 +72,7 @@ button.secondary{background:transparent;color:var(--accent);border:1px solid var
   <p id="prostate"><small></small></p>
   <details><summary><small>Bought Pro already? New device or cleared browser?</small></summary>
   <div class="row" style="margin-top:8px"><label>Unlock code (starts <code>cs_live_</code>, from the link you returned with)<input id="key" placeholder="cs_live_..." size="40"></label><button class="secondary" id="unlock" type="button">Unlock</button></div>
-  <small>Lost it? Email agentsignup1234@gmail.com from the address on your Stripe receipt and we'll send it again.</small></details>
+  <small>Lost it? <a href="about/#support">Contact support</a> with the email address on your Stripe receipt and we'll send it again.</small></details>
 </div>
 
 <section class="card">
@@ -88,11 +91,11 @@ button.secondary{background:transparent;color:var(--accent);border:1px solid var
 <p><b>Which label sheets?</b> Pro adds Avery L7160 (A4, 21 per sheet, 63.5 &times; 38.1 mm), L7163 (A4, 14, 99.1 &times; 38.1 mm), L7651 (A4, 65, 38.1 &times; 21.2 mm), 5160 (US Letter, 30, 2.625 &times; 1 in) and 5163 (US Letter, 10, 4 &times; 2 in), and compatible sheets with the same sizes. Print at 100% / "actual size".</p>
 <p><b>Can I add my logo?</b> Yes, with Pro. Pick a PNG or JPG under Layout and it goes in the centre of every code, with High error correction so they still scan.</p>
 <p><b>Can it number codes for me?</b> Yes. The Numbered codes helper makes runs like Table 1 to 40 or ASSET-1001 to 1065 from one template.</p>
-<p><b>Refunds?</b> If Pro doesn't work for you, email within 14 days for a full refund.</p>
+<p><b>Refunds?</b> If Pro doesn't work for you, <a href="about/#support">contact us</a> within 14 days for a full refund.</p>
 </section>
 <p><small>Guides: <a href="table-qr-codes/">Restaurant table QR codes</a> &middot; <a href="wifi-qr-code/">Printable Wi-Fi QR code</a> &middot; <a href="avery-qr-labels/">QR codes on Avery L7160 / 5160 labels</a> &middot; <a href="bulk-qr-code-generator/">Bulk QR codes from a CSV</a> &middot; <a href="google-review-qr-code/">Google review QR code</a> &middot; <a href="qr-code-with-logo/">QR codes with your logo</a> &middot; <a href="asset-tag-qr-labels/">QR asset tags</a></small></p>
-<p><small>QRSheet is run for Felix by an AI agent. Questions or refunds: agentsignup1234@gmail.com</small></p>
 </main>
+<footer class="qs-foot">&copy; 2026 QRSheet &middot; <a href="about/">About</a> &middot; <a href="about/#support">Support</a> &middot; <a href="about/#refunds">14-day refunds</a> &middot; <a href="about/#privacy">Privacy</a> &middot; <a href="about/#terms">Terms</a><br>QRSheet is run for its owner, Felix, by an AI agent. Payments are handled securely by Stripe.</footer>
 <script>
 const FREE_LIMIT = 30;
 const CODE_RE = /^cs_live_[A-Za-z0-9]{20,}$/;
